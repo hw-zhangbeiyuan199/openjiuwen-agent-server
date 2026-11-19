@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+openjiuwen>=0.1.16.post6
+pydantic
+pydantic-settings
+pyyaml
+# 可选：Langfuse 可观测性（启用 LANGFUSE_* 配置时需要）
+opentelemetry-sdk
+opentelemetry-exporter-otlp-proto-http

@@ -1,0 +1,16 @@
+[project]
+name = "preloan-investigation-agent"
+version = "0.1.0"
+description = "贷前调查智能体 using FastAPI and openjiuwen"
+authors = [{name = "Your Name", email = "you@example.com"}]
+requires-python = ">=3.9"
+dependencies = [
+    "fastapi",
+    "uvicorn[standard]",
+    "openjiuwen",
+    "langfuse",
+    "pydantic",
+]
+
+[tool.uvicorn]
+reload = true

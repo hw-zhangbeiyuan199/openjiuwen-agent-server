@@ -1,0 +1,159 @@
+{
+  "AP2026042200001": {
+    "customer": {
+      "basic": {
+        "name": "张三",
+        "id_no": "110101199001011234",
+        "age": 35,
+        "gender": "男",
+        "marital_status": "已婚",
+        "education": "本科",
+        "employment": "某科技有限公司 工程师",
+        "monthly_income": 25000,
+        "household_register": "本地",
+        "phone": "138****1234"
+      },
+      "asset": {
+        "real_estate": [
+          {"address": "某市某区某路1号", "area_sqm": 120, "estimated_value": 4500000, "ownership": "全款"}
+        ],
+        "vehicle": [{"brand": "某品牌", "plate": "京A****", "estimated_value": 200000}],
+        "deposit": 800000,
+        "total_assets": 5500000,
+        "total_liabilities": 1200000,
+        "debt_ratio": 0.218
+      },
+      "credit": {
+        "credit_score": 720,
+        "overdue_count_24m": 1,
+        "max_overdue_days": 5,
+        "current_loans": 2,
+        "total_loan_balance": 800000,
+        "credit_card_usage_ratio": 0.35,
+        "recent_inquiry_3m": 2
+      },
+      "flow": {
+        "bank": "某银行",
+        "months": [
+          {"month": "2026-03", "income_inflow": 25000, "expenditure_outflow": 18000, "net": 7000},
+          {"month": "2026-02", "income_inflow": 25000, "expenditure_outflow": 15000, "net": 10000},
+          {"month": "2026-01", "income_inflow": 24800, "expenditure_outflow": 19000, "net": 5800},
+          {"month": "2025-12", "income_inflow": 25000, "expenditure_outflow": 17000, "net": 8000}
+        ],
+        "avg_monthly_net": 7700,
+        "stable": true
+      },
+      "litigation": {
+        "is_involved": false,
+        "cases": [],
+        "enforced_records": 0,
+        "dishonest_subject": false
+      },
+      "identity": {
+        "id_verified": true,
+        "face_match": true,
+        "phone_real_name": true,
+        "address_consistent": true
+      },
+      "admission": {
+        "age_eligible": true,
+        "credit_eligible": true,
+        "income_meets_threshold": true,
+        "blacklisted": false,
+        "restricted_industry": false
+      }
+    },
+    "enterprise": {
+      "biz": {
+        "name": "某科技有限公司",
+        "credit_code": "91110108MA01ABCDEF",
+        "legal_representative": "李四",
+        "registered_capital": 5000000,
+        "establish_date": "2018-06-01",
+        "status": "存续",
+        "recent_changes": [
+          {"date": "2025-09-10", "item": "注册资本变更", "before": "3000000", "after": "5000000"}
+        ],
+        "shareholders": [
+          {"name": "张三", "ratio": 0.6},
+          {"name": "李四", "ratio": 0.4}
+        ]
+      },
+      "address": {
+        "registered_address": "某市某区科技园1号楼",
+        "operating_address": "某市某区科技园1号楼301",
+        "address_consistent": true,
+        "on_site_verified": true,
+        "operating_status": "正常经营"
+      },
+      "credit": {
+        "enterprise_credit_score": "A",
+        "abnormal_count": 0,
+        "serious_illegal_count": 0,
+        "tax_arrears": false,
+        "judicial_records": 0
+      }
+    },
+    "loan": {
+      "purpose": {
+        "product": "个人经营性贷款",
+        "amount": 1000000,
+        "term_months": 36,
+        "purpose_desc": "用于企业补充流动资金",
+        "purpose_material": "购销合同",
+        "purpose_compliant": true
+      },
+      "collateral": {
+        "type": "住宅",
+        "address": "某市某区某路1号",
+        "area_sqm": 120,
+        "purchase_price": 3500000,
+        "appraised_value": 4500000,
+        "appraisal_agency": "某评估公司",
+        "appraisal_date": "2026-04-10",
+        "loan_to_value": 0.222,
+        "ownership_clear": true,
+        "mortgaged": false
+      }
+    },
+    "guarantee": {
+      "guarantor": {
+        "name": "李四",
+        "relation_to_borrower": "股东",
+        "monthly_income": 30000,
+        "credit_score": 740,
+        "guarantee_capacity_sufficient": true
+      },
+      "collateral": {
+        "type": "住宅",
+        "appraised_value": 4500000,
+        "loan_to_value": 0.222,
+        "ownership_clear": true
+      }
+    }
+  },
+  "default": {
+    "customer": {
+      "basic": {"name": "示例用户", "id_no": "110101199001011000", "age": 30, "monthly_income": 8000},
+      "asset": {"total_assets": 500000, "total_liabilities": 100000, "debt_ratio": 0.2},
+      "credit": {"credit_score": 650, "overdue_count_24m": 0, "total_loan_balance": 100000},
+      "flow": {"avg_monthly_net": 3000, "stable": true},
+      "litigation": {"is_involved": false, "cases": [], "enforced_records": 0, "dishonest_subject": false},
+      "identity": {"id_verified": true, "face_match": true, "phone_real_name": true, "address_consistent": true},
+      "admission": {"age_eligible": true, "credit_eligible": true, "income_meets_threshold": false, "blacklisted": false, "restricted_industry": false}
+    },
+    "enterprise": {
+      "biz": {"name": "示例企业", "credit_code": "91100000MA00XXXX", "registered_capital": 1000000, "status": "存续", "recent_changes": [], "shareholders": []},
+      "address": {"registered_address": "示例地址", "operating_address": "示例地址", "address_consistent": true, "on_site_verified": false, "operating_status": "正常"},
+      "credit": {"enterprise_credit_score": "B", "abnormal_count": 0, "serious_illegal_count": 0, "tax_arrears": false}
+    },
+    "loan": {
+      "purpose": {"product": "个人消费贷款", "amount": 200000, "term_months": 24, "purpose_desc": "消费", "purpose_compliant": true},
+      "collateral": {"type": "无", "appraised_value": 0, "loan_to_value": 0, "ownership_clear": true}
+    },
+    "guarantee": {
+      "guarantor": {"name": "示例担保人", "monthly_income": 10000, "credit_score": 680, "guarantee_capacity_sufficient": false},
+      "collateral": {"type": "无", "appraised_value": 0, "loan_to_value": 0, "ownership_clear": true}
+    }
+  }
+}

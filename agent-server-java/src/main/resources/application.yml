@@ -1,0 +1,72 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: jiuwen-credit-survey-agent
+  # Windows GBK 环境下保证 HTTP/JSON 中文不乱码
+  web:
+    resources:
+      add-mappings: false
+
+# LLM 模型接入（OpenAI 兼容协议，可用环境变量 LLM_API_BASE/LLM_API_KEY/LLM_MODEL_NAME 覆盖）
+llm:
+  client-provider: OpenAI
+  api-key: xx
+  api-base: http://172.24.107.130:7000/v1 #http://127.0.0.1:8990 # # http://172.24.107.130:7000/v1 #
+  model-name: DeepSeek-V4-Flash-0731-w8a8
+  temperature: 0.3
+  # 汇总 JSON 较长；borrower-score-low 等输出详细的维度 JSON，8192 会截断（finish_reason=length）
+  max-tokens: 16384
+  # Python 版对齐：单次模型调用不设实际上限
+  timeout: 86400
+  max-retries: 2
+  verify-ssl: false
+
+# 智能体配置
+agent:
+  max-iterations: 25
+  sys-operation-id: credit_sys_op
+  workflow-execute-timeout: 600
+  # 按 skill 并行执行接口（每个 skill 绑定一个 ReActAgent，线程池并行）
+  skill-executor:
+    pool-size: 50      # 线程池大小，默认 50
+    execute-timeout: 3600
+  # 指定 skill 列表批量并行执行接口（每请求为每个 skill 新建 ReActAgent，通用 system 模板）
+  skill-batch:
+    pool-size: 50      # 并发线程数（压测并发 10 请求 × 2 skill = 20 并发 agent，留余量）
+    execute-timeout: 3600
+
+# AgentHint（KV Cache 亲和调度 agent_hint）开关：
+#   false（默认）：请求体不携带 agent_hint 字段
+#   true：双级开关同时打开 —— ReActAgentConfig.enableKvCacheAffinity=true
+#         + ModelClientConfig.provider=AscendAffinity 且 extensions.kv_cache.mode=affinity，
+#         每轮推理在请求体顶层注入 {"agent_hint":{"session_id":...,"parent_session_id":...}}
+#   session_id/parent_session_id 经 AgentSessions 注入每次智能体会话唯一的 UUID
+#   （同一次会话内多轮推理稳定，跨会话不同；sessionId 本身保持 approvalNo 用于取数路由）
+agent-hint:
+  enabled: true
+
+# 资源目录（skill/数据/子智能体定义），相对路径基于运行时工作目录
+# data-file：主数据文件（data 目录下），存在时无论审批单号一律采用其数据（get_data_by_topics）
+app:
+  resources-dir: ./resources
+  data-file: RCBM_data.json
+
+# Langfuse 可观测性（OpenTelemetry 原生接入，OTLP/HTTP 上报）
+# 链路：ReActAgent → OtelRail → OtelAgentHandler/OtelWorkflowHandler → BatchSpanProcessor → Langfuse
+# 上报失败仅记录警告不影响业务；环境变量 LANGFUSE_ENABLED/LANGFUSE_BASE_URL/LANGFUSE_PUBLIC_KEY/LANGFUSE_SECRET_KEY 可覆盖
+langfuse:
+  enabled: true
+  base-url: http://172.27.245.183:3000
+  public-key: ${LANGFUSE_PUBLIC_KEY:}
+  secret-key: ${LANGFUSE_SECRET_KEY:}
+  service-name: jiuwen-credit-survey-agent
+  service-version: 0.1.0
+  trace-name: 贷前调查
+  redaction-enabled: false
+
+logging:
+  level:
+    com.jiuwen.credit: info
+    com.openjiuwen: info

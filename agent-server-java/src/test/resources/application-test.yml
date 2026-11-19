@@ -1,0 +1,6 @@
+# 测试 profile：关闭 Langfuse 遥测（避免测试流量上报真实 Langfuse）与 AgentHint
+# （测试与主配置运行态解耦，主 application.yml 的运行时开关不影响测试断言）
+langfuse:
+  enabled: false
+agent-hint:
+  enabled: false

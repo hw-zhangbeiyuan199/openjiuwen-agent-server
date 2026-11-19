@@ -1,0 +1,227 @@
+# 审查审批智能体配置（配置驱动：riskId → skill 映射 N:1 + skill 元信息 + system-prompt）
+# 架构：模式2 并发 Skill（asyncio.gather，每 skill 一个独立 ReActAgent）
+# 映射关系：N:1 —— 多个 riskId 映射到同一个 skill，传入 riskIds 后去重得到 skill 清单
+# skill 具体业务逻辑在 resources/skills/<name>/skill.md（渐进式披露，LLM 用 read_file 读）
+
+review:
+  name: "审查审批智能体"
+  description: >-
+    经风险评估引擎输出"审慎"结果后，按 riskIds 经 N:1 映射解析为需执行的 skill 清单（去重），
+    并发执行后汇总返回各风险点审查结论。
+  system_prompt: |
+    你是信贷审查审批分析专家，负责针对风险评估引擎标记为"审慎"的风险点进行二次分析。
+    工作流程：
+    1. 用 read_file 读取当前 skill 的 skill.md，了解该 skill 负责的风险点(riskId)清单及审查标准。
+    2. 用 get_data_by_topics 获取该 skill 所需的数据主题。
+    3. 聚焦本次命中的 riskId（见 query 中 given_risk_ids），按 skill.md 中对应 riskId 的审查标准逐一分析。
+    4. 输出 JSON：
+       {"skill_name":"...","checked_risk_ids":["R0xxx",...],
+        "risk_results":[{"risk_id":"R0xxx","conclusion":"APPROVED | REJECTED | NEED_REVIEW","detail":"..."}],
+        "dimensions":[{"name":"...","status":"PASS | WARN | FAIL","detail":"..."}],
+        "analysis_conclusion":"...","risk_hints":["..."]}
+    只输出 JSON，不要输出多余解释。
+
+  # ===== riskId → skill 映射表（N:1：多个 riskId 映射到同一个 skill） =====
+  # 风险评估引擎输出的 riskId 经此表查得对应 skill；同一 skill 命中多次只执行一次。
+  risk_skill_mapping:
+    # --- 贷款当事人 → 3 skills ---
+    R0001: review-borrower-basic          # 借款人年龄不符合产品要求
+    R0002: review-borrower-basic          # 借款人身份信息不完整或不一致
+    R0003: review-borrower-basic          # 借款人婚姻状况与贷款类型不匹配
+    R0004: review-borrower-score          # 借款人内部评分低于准入线
+    R0005: review-borrower-score          # 评分输入数据缺失或异常
+    R0006: review-borrower-credit         # 借款人征信存在当前逾期
+    R0007: review-borrower-credit         # 借款人近24个月逾期次数超限
+    R0008: review-borrower-credit         # 借款人征信查询次数过多
+
+    # --- 经营实体 → 3 skills ---
+    R0009: review-enterprise-basic         # 企业成立时间不满足产品要求
+    R0010: review-enterprise-basic         # 企业注册资本过低
+    R0011: review-enterprise-basic         # 企业工商状态异常(注销/吊销)
+    R0012: review-enterprise-operation     # 注册地址与经营地址不一致
+    R0013: review-enterprise-operation     # 经营场所未实地核查
+    R0014: review-enterprise-operation     # 企业经营状态异常
+    R0015: review-enterprise-credit        # 企业信用评级低于要求
+    R0016: review-enterprise-credit        # 企业存在税务欠缴
+
+    # --- 抵押物 → 7 skills ---
+    R0017: review-collateral-usage         # 抵押物用途与产权证不符
+    R0018: review-collateral-usage         # 抵押物存在租赁/占用冲突
+    R0019: review-collateral-age           # 抵押物楼龄超过产品上限
+    R0020: review-collateral-registration  # 产权登记日期不满足持有期要求
+    R0021: review-collateral-registration  # 产权登记信息与实际不符
+    R0022: review-collateral-ownership      # 抵押物权属不清晰
+    R0023: review-collateral-ownership     # 抵押物存在共有权人未签字
+    R0024: review-collateral-area          # 抵押物面积低于产品下限
+    R0025: review-collateral-type          # 抵押物类型不在准入范围
+    R0026: review-collateral-type          # 抵押物为非标准房产
+    R0027: review-collateral-location      # 抵押物不在分行辖属区域
+    R0028: review-collateral-location      # 抵押物位于限购区域
+
+    # --- 还款能力 → 2 skills ---
+    R0029: review-family-debt              # 借款人家庭负债率超阈值
+    R0030: review-family-debt              # 借款人资产负债结构异常
+    R0031: review-enterprise-debt          # 企业在我行存量授信超限
+    R0032: review-enterprise-debt          # 企业对外担保余额过大
+
+    # --- 授信方案 → 3 skills ---
+    R0033: review-loan-term                # 贷款期限超过产品上限
+    R0034: review-loan-term                # 贷款期限与借款人年龄不匹配
+    R0035: review-product-breach           # 授信方案突破产品制度
+    R0036: review-product-breach           # 授信额度超过产品上限
+    R0037: review-comprehensive-rating     # 综合评级低于准入要求
+    R0038: review-comprehensive-rating     # 风险评级与授信方案不匹配
+
+    # --- 风险信息 → 3 skills ---
+    R0039: review-litigation               # 借款人/企业存在涉诉
+    R0040: review-litigation               # 借款人被列为失信被执行人
+    R0041: review-public-official          # 借款人为公职人员违反授信规定
+    R0042: review-other-high-risk          # 借款人涉及高风险行业
+    R0043: review-other-high-risk          # 借款人多头借贷
+    R0044: review-other-high-risk          # 企业近期工商变更频繁
+
+    # --- 组合审查 → 3 skills ---
+    R0045: review-borrower-combination     # 借款人基本情况+征信组合风险
+    R0046: review-borrower-combination     # 借款人收入负债组合不匹配
+    R0047: review-enterprise-combination   # 企业经营+征信组合风险
+    R0048: review-enterprise-combination   # 企业工商变更+地址组合异常
+    R0049: review-collateral-combination   # 抵押物价值+权属组合风险
+    R0050: review-collateral-combination   # 抵押物类型+楼龄组合不合规
+
+  # ===== 24 个 skill 元信息 =====
+  # risk_ids: 该 skill 负责的风险点清单(N:1 反向索引)，执行时聚焦命中的子集
+  # data_topics: 依赖数据主题别名，需匹配 src/tools/credit_data.py 中 _TOPIC_ALIAS
+  skills:
+    # --- 贷款当事人（3） ---
+    - name: review-borrower-basic
+      category: 贷款当事人
+      label: 基本情况审查
+      risk_ids: [R0001, R0002, R0003]
+      data_topics: [客户基本情况]
+    - name: review-borrower-score
+      category: 贷款当事人
+      label: 评分审查
+      risk_ids: [R0004, R0005]
+      data_topics: [客户征信]
+    - name: review-borrower-credit
+      category: 贷款当事人
+      label: 个人征信记录审查
+      risk_ids: [R0006, R0007, R0008]
+      data_topics: [客户征信]
+
+    # --- 经营实体（3） ---
+    - name: review-enterprise-basic
+      category: 经营实体
+      label: 基本情况审查
+      risk_ids: [R0009, R0010, R0011]
+      data_topics: [工商信息]
+    - name: review-enterprise-operation
+      category: 经营实体
+      label: 经营情况审查
+      risk_ids: [R0012, R0013, R0014]
+      data_topics: [工商信息, 地址]
+    - name: review-enterprise-credit
+      category: 经营实体
+      label: 企业征信记录审查
+      risk_ids: [R0015, R0016]
+      data_topics: [企业信用]
+
+    # --- 抵押物（7） ---
+    - name: review-collateral-usage
+      category: 抵押物
+      label: 使用现状审查
+      risk_ids: [R0017, R0018]
+      data_topics: [抵押物]
+    - name: review-collateral-age
+      category: 抵押物
+      label: 楼龄审查
+      risk_ids: [R0019]
+      data_topics: [抵押物]
+    - name: review-collateral-registration
+      category: 抵押物
+      label: 产权登记日期审查
+      risk_ids: [R0020, R0021]
+      data_topics: [抵押物]
+    - name: review-collateral-ownership
+      category: 抵押物
+      label: 权属关系审查
+      risk_ids: [R0022, R0023]
+      data_topics: [抵押物]
+    - name: review-collateral-area
+      category: 抵押物
+      label: 建筑面积审查
+      risk_ids: [R0024]
+      data_topics: [抵押物]
+    - name: review-collateral-type
+      category: 抵押物
+      label: 类型审查
+      risk_ids: [R0025, R0026]
+      data_topics: [抵押物]
+    - name: review-collateral-location
+      category: 抵押物
+      label: 业务属地审查
+      risk_ids: [R0027, R0028]
+      data_topics: [抵押物]
+
+    # --- 还款能力（2） ---
+    - name: review-family-debt
+      category: 还款能力
+      label: 家庭负债情况审查
+      risk_ids: [R0029, R0030]
+      data_topics: [个人资产负债]
+    - name: review-enterprise-debt
+      category: 还款能力
+      label: 企业我行负债审查
+      risk_ids: [R0031, R0032]
+      data_topics: [企业信用]
+
+    # --- 授信方案（3） ---
+    - name: review-loan-term
+      category: 授信方案
+      label: 贷款期限审查
+      risk_ids: [R0033, R0034]
+      data_topics: [贷款用途]
+    - name: review-product-breach
+      category: 授信方案
+      label: 突破产品方案个数
+      risk_ids: [R0035, R0036]
+      data_topics: [贷款用途]
+    - name: review-comprehensive-rating
+      category: 授信方案
+      label: 综合评级审查
+      risk_ids: [R0037, R0038]
+      data_topics: [客户征信, 企业信用]
+
+    # --- 风险信息（3） ---
+    - name: review-litigation
+      category: 风险信息
+      label: 涉诉信息审查
+      risk_ids: [R0039, R0040]
+      data_topics: [客户涉诉]
+    - name: review-public-official
+      category: 风险信息
+      label: 公职身份审查
+      risk_ids: [R0041]
+      data_topics: [客户基本情况]
+    - name: review-other-high-risk
+      category: 风险信息
+      label: 其他高风险审查
+      risk_ids: [R0042, R0043, R0044]
+      data_topics: [客户基本情况, 企业信息]
+
+    # --- 组合审查（3） ---
+    - name: review-borrower-combination
+      category: 组合审查
+      label: 贷款当事人组合审查
+      risk_ids: [R0045, R0046]
+      data_topics: [客户信息]
+    - name: review-enterprise-combination
+      category: 组合审查
+      label: 企业经营组合审查
+      risk_ids: [R0047, R0048]
+      data_topics: [企业信息]
+    - name: review-collateral-combination
+      category: 组合审查
+      label: 抵押物组合审查
+      risk_ids: [R0049, R0050]
+      data_topics: [抵押物]
