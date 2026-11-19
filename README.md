@@ -101,5 +101,6 @@ curl -X POST http://localhost:8082/api/agents/survey/execute \
 
 ## 详细文档
 
+- [AGENT_HINT_GUIDE.md](AGENT_HINT_GUIDE.md) — AgentHint（昇腾 KV Cache 算力亲和）开启、验证与排障操作指导
 - [agent-server-python/README.md](agent-server-python/README.md) — 完整接口说明、架构细节、压测指南、配置驱动、开发陷阱（另见其 `AGENTS.md`）
 - [agent-server-java/README.md](agent-server-java/README.md) — 三执行接口对比、AgentHint 开关、Langfuse 接入、与 Python 版差异说明
