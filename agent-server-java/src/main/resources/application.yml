@@ -58,7 +58,7 @@ app:
 # 上报失败仅记录警告不影响业务；环境变量 LANGFUSE_ENABLED/LANGFUSE_BASE_URL/LANGFUSE_PUBLIC_KEY/LANGFUSE_SECRET_KEY 可覆盖
 langfuse:
   enabled: true
-  base-url: http://172.27.245.183:3000
+  base-url: http://172.27.245.115:3010
   public-key: ${LANGFUSE_PUBLIC_KEY:}
   secret-key: ${LANGFUSE_SECRET_KEY:}
   service-name: jiuwen-credit-survey-agent
